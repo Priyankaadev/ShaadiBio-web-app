@@ -63,8 +63,10 @@ const App = () => {
 
       <Router>
         <Routes>
-          {/* Public Landing Page */}
+          {/* Public Routes - Accessible by everyone */}
           <Route path="/" element={<Home />} />
+          {/* MOVED: Builder is now public so Guest Users can create biodata */}
+          <Route path="/builder" element={<Builder />} />
 
           {/* Auth Routes: Only accessible when NOT logged in */}
           <Route element={<PublicRoute />}>
@@ -75,7 +77,6 @@ const App = () => {
           {/* Protected Routes: Only accessible when logged in */}
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/builder" element={<Builder />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
 

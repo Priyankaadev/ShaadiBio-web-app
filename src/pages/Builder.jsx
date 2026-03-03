@@ -27,8 +27,9 @@ import {
   CloudUpload,
   Loader2,
   Palette,
-  Eye, // Added for Preview Button
-  Pencil, // Added for Edit Button
+  Eye,
+  Pencil,
+  AlertCircle,
 } from "lucide-react";
 
 import PersonalForm from "../components/forms/PersonalForm";
@@ -51,11 +52,8 @@ const Builder = () => {
   const [activeSection, setActiveSection] = useState("design");
   const [isDownloading, setIsDownloading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
-
-  // NEW: State to toggle between Edit and Preview mode on mobile screens
   const [showMobilePreview, setShowMobilePreview] = useState(false);
 
-  // States for Customization
   const [themeColor, setThemeColor] = useState("#e11d48");
   const [selectedTemplate, setSelectedTemplate] = useState("classic");
 
@@ -105,10 +103,7 @@ const Builder = () => {
       if (biodata.id) {
         await setDoc(doc(db, `users/${uid}/biodatas`, biodata.id), payload);
       } else {
-        const docRef = await addDoc(
-          collection(db, `users/${uid}/biodatas`),
-          payload,
-        );
+        const docRef = await addDoc(collection(db, `users/${uid}/biodatas`), payload);
         dispatch(setBiodataId(docRef.id));
       }
 
@@ -122,11 +117,12 @@ const Builder = () => {
   };
 
   useEffect(() => {
-    const autoSaveInterval = setInterval(() => {
-      saveToCloud(true);
-    }, 60000);
-
-    return () => clearInterval(autoSaveInterval);
+    if (user) {
+      const autoSaveInterval = setInterval(() => {
+        saveToCloud(true);
+      }, 60000);
+      return () => clearInterval(autoSaveInterval);
+    }
   }, [biodata, user, selectedTemplate, themeColor]);
 
   const handleDownloadPDF = async () => {
@@ -139,6 +135,7 @@ const Builder = () => {
         scale: 3,
         useCORS: true,
         logging: false,
+        backgroundColor: "#ffffff",
       });
 
       const imgData = canvas.toDataURL("image/png");
@@ -151,6 +148,12 @@ const Builder = () => {
       pdf.addImage(imgData, "PNG", 0, 0, 210, 297);
       const fileName = `${biodata.personalDetails?.fullName || "Biodata"}_ShaadiBio.pdf`;
       pdf.save(fileName);
+      
+      if (!user) {
+        toast.success("Downloaded with Watermark");
+      } else {
+        toast.success("Download Complete");
+      }
     } catch (error) {
       console.error("PDF Export Error:", error);
       toast.error("Failed to generate PDF");
@@ -161,13 +164,9 @@ const Builder = () => {
 
   return (
     <div className="flex flex-col h-screen bg-white overflow-hidden">
-      {/* NAVIGATION BAR */}
       <header className="h-16 border-b border-gray-200 bg-white flex items-center justify-between px-4 sm:px-6 shrink-0 z-30">
         <div className="flex items-center gap-3 sm:gap-6">
-          <Link
-            to="/"
-            className="flex items-center gap-2 hover:opacity-80 transition-all active:scale-95"
-          >
+          <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-all active:scale-95">
             <div className="bg-rose-600 p-1.5 rounded-lg">
               <FileText className="h-5 w-5 text-white" />
             </div>
@@ -178,105 +177,86 @@ const Builder = () => {
 
           <div className="h-6 w-[1px] bg-gray-200 hidden sm:block"></div>
 
-          <Link
-            to="/dashboard"
-            title="Dashboard"
-            className="flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-rose-600 transition-colors"
-          >
+          <Link to="/dashboard" className="flex items-center gap-1 text-sm font-medium text-gray-500 hover:text-rose-600 transition-colors">
             <ChevronLeft className="w-5 h-5 sm:w-4 sm:h-4" />
             <span className="hidden sm:inline">Dashboard</span>
           </Link>
         </div>
 
         <div className="flex items-center gap-2 sm:gap-4">
-          <div className="hidden lg:flex items-center gap-1.5 text-green-600 bg-green-50 px-3 py-1.5 rounded-full">
-            <CheckCircle2 className="w-3.5 h-3.5" />
-            <span className="text-xs font-bold uppercase tracking-wider">
-              {isSaving ? "Saving..." : "Cloud Synced"}
-            </span>
-          </div>
+          {user ? (
+            <div className="hidden lg:flex items-center gap-1.5 text-green-600 bg-green-50 px-3 py-1.5 rounded-full">
+              <CheckCircle2 className="w-3.5 h-3.5" />
+              <span className="text-xs font-bold uppercase tracking-wider">
+                {isSaving ? "Saving..." : "Cloud Synced"}
+              </span>
+            </div>
+          ) : (
+            <div className="hidden lg:flex items-center gap-1.5 text-amber-600 bg-amber-50 px-3 py-1.5 rounded-full shadow-sm">
+              <AlertCircle className="w-3.5 h-3.5" />
+              <span className="text-xs font-bold uppercase tracking-wider"> Not Saved</span>
+            </div>
+          )}
 
-          {/* NEW: Mobile Preview Toggle Button (Hidden on Desktop) */}
           <button
             onClick={() => setShowMobilePreview(!showMobilePreview)}
-            title={showMobilePreview ? "Edit Details" : "Preview PDF"}
-            className="lg:hidden flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2 rounded-lg text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all"
+            className="lg:hidden flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:px-4 sm:py-2 rounded-lg text-sm font-bold text-gray-700 bg-gray-100 hover:bg-gray-200 transition-all"
           >
-            {showMobilePreview ? (
-              <Pencil className="w-5 h-5 sm:w-4 sm:h-4" />
-            ) : (
-              <Eye className="w-5 h-5 sm:w-4 sm:h-4" />
-            )}
-            <span className="hidden sm:inline">
-              {showMobilePreview ? "Edit" : "Preview"}
-            </span>
+            {showMobilePreview ? <Pencil className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+            <span className="hidden sm:inline">{showMobilePreview ? "Edit" : "Preview"}</span>
           </button>
 
-          <button
-            onClick={() => saveToCloud(false)}
-            disabled={isSaving}
-            title="Save Draft"
-            className="flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2 rounded-lg text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
-          >
-            {isSaving ? (
-              <Loader2 className="w-5 h-5 sm:w-4 sm:h-4 animate-spin" />
-            ) : (
-              <CloudUpload className="w-5 h-5 sm:w-4 sm:h-4" />
-            )}
-            <span className="hidden sm:inline">Save</span>
-          </button>
+          {user ? (
+            <button
+              onClick={() => saveToCloud(false)}
+              disabled={isSaving}
+              className="flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:px-4 sm:py-2 rounded-lg text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all shadow-sm"
+            >
+              {isSaving ? <Loader2 className="w-5 h-5 animate-spin" /> : <CloudUpload className="w-5 h-5" />}
+              <span className="hidden sm:inline">Save Draft</span>
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-sm font-bold text-amber-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 transition-all shadow-sm group"
+            >
+              <AlertCircle className="w-4 h-4 group-hover:animate-pulse" />
+              <span className="hidden sm:inline">Log in to Save</span>
+              <span className="sm:hidden text-xs">Login</span>
+            </Link>
+          )}
 
           <button
             onClick={handleDownloadPDF}
             disabled={isDownloading}
-            title="Download PDF"
-            className={`flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:h-auto sm:px-4 sm:py-2 rounded-lg text-sm font-bold transition-all shadow-sm ${
-              isDownloading
-                ? "bg-gray-400 cursor-not-allowed text-white"
-                : "bg-gray-900 text-white hover:bg-gray-800"
+            className={`flex items-center justify-center gap-2 w-10 h-10 sm:w-auto sm:px-4 sm:py-2 rounded-lg text-sm font-bold transition-all shadow-sm ${
+              isDownloading ? "bg-gray-400 cursor-not-allowed text-white" : "bg-gray-900 text-white hover:bg-gray-800"
             }`}
           >
-            <Download className="w-5 h-5 sm:w-4 sm:h-4" />
-            <span className="hidden sm:inline">
-              {isDownloading ? "Generating..." : "Download PDF"}
-            </span>
+            <Download className="w-5 h-5" />
+            <span className="hidden sm:inline">{isDownloading ? "Generating..." : "Download PDF"}</span>
           </button>
         </div>
       </header>
 
       <div className="flex flex-1 overflow-hidden relative">
-        {/* LEFT SIDE: Form Container 
-            Logic added: If showMobilePreview is true, we hide this block on mobile (`hidden lg:flex`)
-        */}
-        <div
-          className={`w-full lg:w-[45%] xl:w-[40%] flex-col h-full border-r border-gray-200 shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-10 relative ${showMobilePreview ? "hidden lg:flex" : "flex"}`}
-        >
+        <div className={`w-full lg:w-[45%] xl:w-[40%] flex-col h-full border-r border-gray-200 shadow-[4px_0_24px_rgba(0,0,0,0.02)] z-10 relative ${showMobilePreview ? "hidden lg:flex" : "flex"}`}>
           <div className="flex flex-1 overflow-hidden">
             <div className="w-16 md:w-48 bg-gray-50 border-r border-gray-200 overflow-y-auto shrink-0 flex flex-col py-4">
               {formSections.map((section) => {
                 const Icon = section.icon;
                 const isActive = activeSection === section.id;
-
                 return (
                   <button
                     key={section.id}
                     onClick={() => setActiveSection(section.id)}
-                    title={section.label}
                     className={`flex items-center justify-center md:justify-start gap-3 w-full p-4 text-left transition-colors relative ${
-                      isActive
-                        ? "bg-white text-rose-600 shadow-sm"
-                        : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
+                      isActive ? "bg-white text-rose-600 shadow-sm" : "text-gray-500 hover:bg-gray-100 hover:text-gray-900"
                     }`}
                   >
-                    {isActive && (
-                      <div className="absolute left-0 top-0 bottom-0 w-1 bg-rose-600" />
-                    )}
-                    <Icon
-                      className={`w-6 h-6 md:w-5 md:h-5 shrink-0 ${isActive ? "text-rose-600" : "text-gray-400"}`}
-                    />
-                    <span className="hidden md:block font-bold text-xs uppercase tracking-tight truncate">
-                      {section.label}
-                    </span>
+                    {isActive && <div className="absolute left-0 top-0 bottom-0 w-1 bg-rose-600" />}
+                    <Icon className={`w-6 h-6 md:w-5 md:h-5 shrink-0 ${isActive ? "text-rose-600" : "text-gray-400"}`} />
+                    <span className="hidden md:block font-bold text-xs uppercase tracking-tight truncate">{section.label}</span>
                   </button>
                 );
               })}
@@ -284,141 +264,60 @@ const Builder = () => {
 
             <div className="flex-1 overflow-y-auto p-4 sm:p-8 bg-white">
               <div className="max-w-xl mx-auto">
-                {/* DESIGN TAB */}
                 {activeSection === "design" && (
                   <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                      Choose Design
-                    </h2>
-
+                    <h2 className="text-2xl font-bold text-gray-900 mb-6">Choose Design</h2>
                     <div className="mb-8">
-                      <label className="block text-sm font-semibold text-gray-700 mb-3">
-                        Theme Color
-                      </label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">Theme Color</label>
                       <div className="flex gap-3 flex-wrap">
                         {colors.map((color) => (
                           <button
                             key={color}
                             onClick={() => setThemeColor(color)}
-                            className={`w-10 h-10 rounded-full border-2 transition-all ${
-                              themeColor === color
-                                ? "border-gray-900 scale-110"
-                                : "border-transparent"
-                            }`}
+                            className={`w-10 h-10 rounded-full border-2 transition-all ${themeColor === color ? "border-gray-900 scale-110" : "border-transparent"}`}
                             style={{ backgroundColor: color }}
                           />
                         ))}
                       </div>
                     </div>
-
                     <div>
-                      <label className="block text-sm font-semibold text-gray-700 mb-3">
-                        Template Style
-                      </label>
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">Template Style</label>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {templates.map((template) => (
                           <button
                             key={template.id}
                             onClick={() => setSelectedTemplate(template.id)}
-                            className={`p-4 border-2 rounded-xl text-left transition-all ${
-                              selectedTemplate === template.id
-                                ? "border-rose-600 bg-rose-50"
-                                : "border-gray-200 hover:border-rose-300"
-                            }`}
+                            className={`p-4 border-2 rounded-xl text-left transition-all ${selectedTemplate === template.id ? "border-rose-600 bg-rose-50" : "border-gray-200 hover:border-rose-300"}`}
                           >
-                            <p
-                              className={`font-semibold text-sm ${selectedTemplate === template.id ? "text-rose-700" : "text-gray-700"}`}
-                            >
-                              {template.name}
-                            </p>
+                            <p className={`font-semibold text-sm ${selectedTemplate === template.id ? "text-rose-700" : "text-gray-700"}`}>{template.name}</p>
                           </button>
                         ))}
                       </div>
                     </div>
                   </div>
                 )}
-
-                {/* OTHER TABS */}
-                {activeSection === "personal" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                      Personal Details
-                    </h2>
-                    <PersonalForm />
-                  </div>
-                )}
-                {activeSection === "contact" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                      Contact & Privacy
-                    </h2>
-                    <ContactForm />
-                  </div>
-                )}
-                {activeSection === "education" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                      Education & Career
-                    </h2>
-                    <EducationProfessionForm />
-                  </div>
-                )}
-                {activeSection === "family" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                      Family Background
-                    </h2>
-                    <FamilyDetailsForm />
-                  </div>
-                )}
-                {activeSection === "horoscope" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                      Horoscope Details
-                    </h2>
-                    <HoroscopeForm />
-                  </div>
-                )}
-                {activeSection === "photo" && (
-                  <div className="animate-in fade-in slide-in-from-bottom-2 duration-300">
-                    <h2 className="text-2xl font-bold text-gray-900 mb-6">
-                      Profile Photo
-                    </h2>
-                    <PhotoForm />
-                  </div>
-                )}
+                {activeSection === "personal" && <div className="animate-in fade-in slide-in-from-bottom-2 duration-300"><h2 className="text-2xl font-bold text-gray-900 mb-6">Personal Details</h2><PersonalForm /></div>}
+                {activeSection === "contact" && <div className="animate-in fade-in slide-in-from-bottom-2 duration-300"><h2 className="text-2xl font-bold text-gray-900 mb-6">Contact & Privacy</h2><ContactForm /></div>}
+                {activeSection === "education" && <div className="animate-in fade-in slide-in-from-bottom-2 duration-300"><h2 className="text-2xl font-bold text-gray-900 mb-6">Education & Career</h2><EducationProfessionForm /></div>}
+                {activeSection === "family" && <div className="animate-in fade-in slide-in-from-bottom-2 duration-300"><h2 className="text-2xl font-bold text-gray-900 mb-6">Family Background</h2><FamilyDetailsForm /></div>}
+                {activeSection === "horoscope" && <div className="animate-in fade-in slide-in-from-bottom-2 duration-300"><h2 className="text-2xl font-bold text-gray-900 mb-6">Horoscope Details</h2><HoroscopeForm /></div>}
+                {activeSection === "photo" && <div className="animate-in fade-in slide-in-from-bottom-2 duration-300"><h2 className="text-2xl font-bold text-gray-900 mb-6">Profile Photo</h2><PhotoForm /></div>}
               </div>
             </div>
           </div>
         </div>
 
-        {/* RIGHT SIDE: PDF Viewport 
-            Logic added: If showMobilePreview is true, we force this to display flex (`flex`) 
-            instead of being hidden on mobile.
-        */}
-        <div
-          className={`lg:flex lg:flex-1 bg-slate-100 relative overflow-auto items-start justify-center p-4 sm:p-12 ${showMobilePreview ? "flex w-full" : "hidden"}`}
-        >
+        <div className={`lg:flex lg:flex-1 bg-slate-100 relative overflow-auto items-start justify-center p-4 sm:p-12 ${showMobilePreview ? "flex w-full" : "hidden"}`}>
           <div
             ref={templateRef}
             className="w-full max-w-[210mm] min-h-[297mm] bg-white shadow-2xl rounded-sm transition-all duration-300 overflow-hidden shrink-0 mx-auto"
             style={{ aspectRatio: "210 / 297" }}
           >
-            {selectedTemplate === "classic" && (
-              <ClassicTemplate themeColor={themeColor} />
-            )}
-            {selectedTemplate === "modern" && (
-              <ModernTemplate themeColor={themeColor} />
-            )}
-            {selectedTemplate === "royal" && (
-              <RoyalTemplate themeColor={themeColor} />
-            )}
-            {selectedTemplate === "floral" && (
-              <FloralTemplate themeColor={themeColor} />
-            )}
-            {selectedTemplate === "minimal" && (
-              <MinimalTemplate themeColor={themeColor} />
-            )}
+            {selectedTemplate === "classic" && <ClassicTemplate themeColor={themeColor} />}
+            {selectedTemplate === "modern" && <ModernTemplate themeColor={themeColor} />}
+            {selectedTemplate === "royal" && <RoyalTemplate themeColor={themeColor} />}
+            {selectedTemplate === "floral" && <FloralTemplate themeColor={themeColor} />}
+            {selectedTemplate === "minimal" && <MinimalTemplate themeColor={themeColor} />}
           </div>
         </div>
       </div>
