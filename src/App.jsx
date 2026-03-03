@@ -8,6 +8,8 @@ import {
 import { useDispatch } from "react-redux";
 import { onAuthStateChanged } from "firebase/auth";
 import { Toaster } from "react-hot-toast";
+import { Loader2 } from "lucide-react";
+
 import Home from "./pages/Home";
 import { auth } from "./services/firebase";
 import { setUser, setLoading } from "./reduxSlices/auth/authSlice";
@@ -48,8 +50,9 @@ const App = () => {
 
   if (isInitializing) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        Loading...
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gray-50 text-gray-500 font-medium">
+        <Loader2 className="w-10 h-10 animate-spin text-rose-600 mb-4" />
+        Initializing ShaadiBio...
       </div>
     );
   }
@@ -60,26 +63,23 @@ const App = () => {
 
       <Router>
         <Routes>
+          {/* Public Landing Page */}
           <Route path="/" element={<Home />} />
-          <Route path="/builder" element={<Builder />} />
 
+          {/* Auth Routes: Only accessible when NOT logged in */}
           <Route element={<PublicRoute />}>
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
           </Route>
 
+          {/* Protected Routes: Only accessible when logged in */}
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/builder" element={<Builder />} />
+            <Route path="/settings" element={<Settings />} />
           </Route>
-          <Route
-            path="/settings"
-            element={
-              <ProtectedRoute>
-                <Settings />
-              </ProtectedRoute>
-            }
-          />
 
+          {/* Fallback redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </Router>

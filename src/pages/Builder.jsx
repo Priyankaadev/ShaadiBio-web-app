@@ -1,8 +1,12 @@
-import React, { useState, useRef } from 'react';
-import { useSelector } from 'react-redux';
+import React, { useState, useRef, useEffect } from 'react';
+import { useSelector, useDispatch } from 'react-redux';
 import { Link } from 'react-router-dom';
 import html2canvas from 'html2canvas';
 import jsPDF from 'jspdf';
+import { doc, setDoc, collection, addDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '../services/firebase';
+import { setBiodataId } from '../reduxSlices/biodata/biodataSlice';
+import { toast } from 'react-hot-toast';
 import { 
   User, 
   BookOpen, 
@@ -11,10 +15,11 @@ import {
   Phone, 
   Image as ImageIcon,
   Download,
-  Eye,
   FileText,
   ChevronLeft,
-  CheckCircle2
+  CheckCircle2,
+  CloudUpload,
+  Loader2
 } from 'lucide-react';
 
 import PersonalForm from '../components/forms/PersonalForm';
@@ -23,11 +28,16 @@ import FamilyDetailsForm from '../components/forms/FamilyDetailsForm';
 import HoroscopeForm from '../components/forms/HoroscopeForm';
 import PhotoForm from '../components/forms/PhotoForm';
 import ClassicTemplate from '../components/templates/ClassicTemplate';
+import EducationProfessionForm from '@/components/forms/EducationProfessionFrom';
 
 const Builder = () => {
+  const dispatch = useDispatch();
   const biodata = useSelector((state) => state.biodata);
+  const { user } = useSelector((state) => state.auth);
+  
   const [activeSection, setActiveSection] = useState('personal');
   const [isDownloading, setIsDownloading] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
   const templateRef = useRef(null);
 
   const formSections = [
@@ -38,6 +48,43 @@ const Builder = () => {
     { id: 'horoscope', label: 'Horoscope (Optional)', icon: Star },
     { id: 'photo', label: 'Profile Photo', icon: ImageIcon },
   ];
+
+  const saveToCloud = async (isSilent = false) => {
+    if (!user) return;
+    if (!isSilent) setIsSaving(true);
+
+    try {
+      const uid = user.uid;
+      const payload = {
+        ...biodata,
+        updatedAt: serverTimestamp(),
+        userId: uid,
+        title: biodata.personalDetails.fullName || 'Untitled Biodata'
+      };
+
+      if (biodata.id) {
+        await setDoc(doc(db, `users/${uid}/biodatas`, biodata.id), payload);
+      } else {
+        const docRef = await addDoc(collection(db, `users/${uid}/biodatas`), payload);
+        dispatch(setBiodataId(docRef.id));
+      }
+      
+      if (!isSilent) toast.success("Progress saved to cloud");
+    } catch (error) {
+      console.error("Cloud Save Error:", error);
+      if (!isSilent) toast.error("Failed to save progress");
+    } finally {
+      if (!isSilent) setIsSaving(false);
+    }
+  };
+
+  useEffect(() => {
+    const autoSaveInterval = setInterval(() => {
+      saveToCloud(true);
+    }, 60000); // Auto-save every 60 seconds
+
+    return () => clearInterval(autoSaveInterval);
+  }, [biodata, user]);
 
   const handleDownloadPDF = async () => {
     const element = templateRef.current;
@@ -63,6 +110,7 @@ const Builder = () => {
       pdf.save(fileName);
     } catch (error) {
       console.error("PDF Export Error:", error);
+      toast.error("Failed to generate PDF");
     } finally {
       setIsDownloading(false);
     }
@@ -95,8 +143,19 @@ const Builder = () => {
         <div className="flex items-center gap-4">
           <div className="hidden sm:flex items-center gap-1.5 text-green-600 bg-green-50 px-3 py-1.5 rounded-full">
             <CheckCircle2 className="w-3.5 h-3.5" />
-            <span className="text-xs font-bold uppercase tracking-wider">Saved to Drafts</span>
+            <span className="text-xs font-bold uppercase tracking-wider">
+              {isSaving ? 'Saving...' : 'Cloud Synced'}
+            </span>
           </div>
+
+          <button 
+            onClick={() => saveToCloud(false)}
+            disabled={isSaving}
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold text-rose-600 bg-rose-50 hover:bg-rose-100 transition-all"
+          >
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <CloudUpload className="w-4 h-4" />}
+            Save Draft
+          </button>
           
           <button 
             onClick={handleDownloadPDF}

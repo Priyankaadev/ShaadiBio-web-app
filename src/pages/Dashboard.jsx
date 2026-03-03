@@ -1,125 +1,238 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { Link } from 'react-router-dom';
-import { Plus, FileText, Settings, LogOut, Edit3, Download, Clock } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { 
+  collection, 
+  query, 
+  onSnapshot, 
+  orderBy, 
+  deleteDoc, 
+  doc 
+} from 'firebase/firestore';
+import { db } from '../services/firebase';
+import { formatDistanceToNow } from 'date-fns';
+import { 
+  Plus, 
+  FileText, 
+  LogOut, 
+  Edit3, 
+  Download, 
+  Clock, 
+  Trash2, 
+  Loader2,
+  AlertCircle,
+  Settings as SettingsIcon
+} from 'lucide-react';
 import { logoutUser } from '../reduxSlices/auth/authSlice';
+import { resetBiodata, loadSavedBiodata } from '../reduxSlices/biodata/biodataSlice';
+import { toast } from 'react-hot-toast';
 
 const Dashboard = () => {
   const { user } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
+
+  const [biodatas, setBiodatas] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    if (!user) return;
+
+    // Real-time listener for the user's specific biodata collection
+    const q = query(
+      collection(db, `users/${user.uid}/biodatas`),
+      orderBy('updatedAt', 'desc')
+    );
+
+    const unsubscribe = onSnapshot(q, (querySnapshot) => {
+      const docs = [];
+      querySnapshot.forEach((doc) => {
+        docs.push({ id: doc.id, ...doc.data() });
+      });
+      setBiodatas(docs);
+      setLoading(false);
+    }, (error) => {
+      console.error("Dashboard Fetch Error:", error);
+      toast.error("Failed to sync with cloud");
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [user]);
 
   const handleLogout = () => {
     dispatch(logoutUser());
   };
 
-  const dummySavedBiodatas = [
-    { id: 1, title: 'My Main Biodata', lastEdited: '2 hours ago', template: 'Classic' },
-    { id: 2, title: 'Modern Version', lastEdited: '3 days ago', template: 'Modern' },
-  ];
+  const handleCreateNew = () => {
+    // Clears Redux state so the builder starts fresh
+    dispatch(resetBiodata());
+    navigate('/builder');
+  };
+
+  const handleEdit = (bio) => {
+    // Injects the saved cloud data (including the ID) into Redux
+    dispatch(loadSavedBiodata(bio));
+    navigate('/builder');
+  };
+
+  const handleDelete = async (e, id) => {
+    e.preventDefault();
+    e.stopPropagation();
+    
+    if (!window.confirm("Delete this biodata permanently?")) return;
+
+    try {
+      await deleteDoc(doc(db, `users/${user.uid}/biodatas`, id));
+      toast.success("Biodata removed");
+    } catch (error) {
+      toast.error("Could not delete from cloud");
+    }
+  };
 
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col">
+    <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+      
+      {/* --- DASHBOARD NAVIGATION --- */}
       <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-         <Link 
-      to="/" 
-      className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-all active:scale-95 group"
-    >
-      <div className="bg-rose-600 p-1.5 rounded-lg group-hover:shadow-md transition-all">
-        <FileText className="h-6 w-6 text-white" />
-      </div>
-      <span className="text-2xl font-bold text-gray-900 tracking-tight">
-        Shaadi<span className="text-rose-600">Bio</span>
-      </span>
-    </Link>
+          <Link to="/" className="flex items-center gap-2 group transition-all active:scale-95">
+            <div className="bg-rose-600 p-1.5 rounded-lg group-hover:shadow-md">
+              <FileText className="h-6 w-6 text-white" />
+            </div>
+            <span className="text-2xl font-bold text-gray-900 tracking-tight">
+              Shaadi<span className="text-rose-600">Bio</span>
+            </span>
+          </Link>
           
-          <div className="flex items-center gap-6">
-            <span className="text-sm font-medium text-gray-600 hidden md:block">
-              Hello, {user?.displayName || 'User'}
+          <div className="flex items-center gap-4 md:gap-8">
+            <Link to="/settings" className="text-gray-500 hover:text-gray-900 p-2 transition-colors">
+              <SettingsIcon className="w-5 h-5" />
+            </Link>
+            <div className="h-6 w-[1px] bg-gray-200 hidden md:block"></div>
+            <span className="text-sm font-bold text-gray-700 hidden md:block uppercase tracking-wider">
+              {user?.displayName || 'User'}
             </span>
             <button 
               onClick={handleLogout}
-              className="flex items-center gap-2 text-sm font-medium text-gray-500 hover:text-rose-600 transition-colors"
+              className="flex items-center gap-2 text-sm font-bold text-rose-600 hover:text-rose-700 transition-colors"
             >
               <LogOut className="w-4 h-4" />
-              Logout
+              <span className="hidden sm:inline">Logout</span>
             </button>
           </div>
         </div>
       </nav>
 
-      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+      {/* --- MAIN CONTENT --- */}
+      <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
         
-        <div className="flex flex-col md:flex-row md:items-center justify-between mb-8 gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between mb-10 gap-6">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900">Your Dashboard</h1>
-            <p className="text-gray-500 mt-1">Manage your saved biodatas and account settings.</p>
+            <h1 className="text-4xl font-black text-gray-900 tracking-tight">Your Dashboard</h1>
+            <p className="text-gray-500 mt-2 text-lg">Create, edit, and manage your marriage biodatas.</p>
           </div>
-          <Link 
-            to="/builder"
-            className="flex items-center justify-center gap-2 bg-rose-600 text-white px-6 py-3 rounded-xl font-semibold hover:bg-rose-700 shadow-sm transition-all"
+          <button 
+            onClick={handleCreateNew}
+            className="flex items-center justify-center gap-2 bg-rose-600 text-white px-8 py-4 rounded-2xl font-bold hover:bg-rose-700 shadow-lg hover:shadow-rose-200 transition-all active:scale-95"
           >
-            <Plus className="w-5 h-5" />
+            <Plus className="w-6 h-6" />
             Create New Biodata
-          </Link>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          
-          <Link 
-            to="/builder"
-            className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-2xl p-8 h-64 hover:border-rose-500 hover:bg-rose-50 transition-all group"
-          >
-            <div className="w-16 h-16 bg-rose-100 rounded-full flex items-center justify-center mb-4 group-hover:scale-110 transition-transform">
-              <Plus className="w-8 h-8 text-rose-600" />
-            </div>
-            <h3 className="text-lg font-bold text-gray-900">Start from Scratch</h3>
-            <p className="text-sm text-gray-500 mt-1 text-center">Choose a template and enter your details</p>
-          </Link>
-
-          {dummySavedBiodatas.map((bio) => (
-            <div key={bio.id} className="bg-white border border-gray-200 rounded-2xl p-6 h-64 flex flex-col justify-between shadow-sm hover:shadow-md transition-shadow">
-              <div>
-                <div className="flex justify-between items-start mb-4">
-                  <div className="w-12 h-12 bg-gray-100 rounded-xl flex items-center justify-center">
-                    <FileText className="w-6 h-6 text-gray-600" />
-                  </div>
-                  <span className="bg-gray-100 text-gray-600 text-xs font-semibold px-3 py-1 rounded-full uppercase tracking-wide">
-                    {bio.template}
-                  </span>
-                </div>
-                <h3 className="text-xl font-bold text-gray-900 truncate">{bio.title}</h3>
-                <div className="flex items-center gap-2 text-sm text-gray-500 mt-2">
-                  <Clock className="w-4 h-4" />
-                  Edited {bio.lastEdited}
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-3 border-t border-gray-100 pt-4 mt-4">
-                <Link to="/builder" className="flex-1 flex items-center justify-center gap-2 bg-gray-50 hover:bg-gray-100 text-gray-700 py-2 rounded-lg font-medium transition-colors">
-                  <Edit3 className="w-4 h-4" /> Edit
-                </Link>
-                <button className="flex-1 flex items-center justify-center gap-2 bg-rose-50 hover:bg-rose-100 text-rose-700 py-2 rounded-lg font-medium transition-colors">
-                  <Download className="w-4 h-4" /> PDF
-                </button>
-              </div>
-            </div>
-          ))}
-
-        </div>
-
-        <div className="mt-12 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-          <div className="flex items-center gap-3 mb-4">
-            <Settings className="w-6 h-6 text-gray-400" />
-            <h2 className="text-xl font-bold text-gray-900">Account Settings</h2>
-          </div>
-          <p className="text-gray-600 text-sm mb-4">Manage your subscription, profile details, and privacy settings.</p>
-          <button className="text-rose-600 font-semibold text-sm hover:underline">
-            Go to Settings &rarr;
           </button>
         </div>
 
+        {loading ? (
+          <div className="flex flex-col items-center justify-center h-80 text-gray-400">
+            <Loader2 className="w-12 h-12 animate-spin mb-4 text-rose-500" />
+            <p className="font-bold text-lg">Syncing with cloud...</p>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+            
+            {/* Action Card: Start New */}
+            <button 
+              onClick={handleCreateNew}
+              className="flex flex-col items-center justify-center border-2 border-dashed border-gray-300 rounded-3xl p-10 h-72 hover:border-rose-500 hover:bg-rose-50 transition-all group bg-white/40"
+            >
+              <div className="w-20 h-20 bg-rose-100 rounded-full flex items-center justify-center mb-6 group-hover:scale-110 transition-transform">
+                <Plus className="w-10 h-10 text-rose-600" />
+              </div>
+              <h3 className="text-xl font-bold text-gray-900">New Biodata</h3>
+              <p className="text-sm text-gray-500 mt-2 text-center max-w-[200px]">Start fresh with a blank template</p>
+            </button>
+
+            {/* List of Saved Biodatas */}
+            {biodatas.map((bio) => (
+              <div 
+                key={bio.id} 
+                className="bg-white border border-gray-200 rounded-3xl p-8 h-72 flex flex-col justify-between shadow-sm hover:shadow-2xl hover:-translate-y-1 transition-all relative group overflow-hidden"
+              >
+                {/* Delete Trigger */}
+                <div className="absolute top-0 right-0 p-6 opacity-0 group-hover:opacity-100 transition-opacity">
+                  <button 
+                    onClick={(e) => handleDelete(e, bio.id)}
+                    className="p-2.5 bg-red-50 text-red-500 rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-sm"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div>
+                  <div className="w-14 h-14 bg-rose-50 rounded-2xl flex items-center justify-center mb-6">
+                    <FileText className="w-7 h-7 text-rose-600" />
+                  </div>
+                  <h3 className="text-2xl font-extrabold text-gray-900 truncate pr-10">
+                    {bio.personalDetails?.fullName || 'Untitled Draft'}
+                  </h3>
+                  <div className="flex items-center gap-2 text-xs font-black text-gray-400 mt-3 uppercase tracking-widest">
+                    <Clock className="w-4 h-4 text-rose-400" />
+                    {bio.updatedAt 
+                      ? `Edited ${formatDistanceToNow(bio.updatedAt.toDate())} ago` 
+                      : 'Just now'
+                    }
+                  </div>
+                </div>
+                
+                <div className="flex items-center gap-4 border-t border-gray-100 pt-6">
+                  <button 
+                    onClick={() => handleEdit(bio)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-gray-900 text-white py-3 rounded-xl font-bold text-sm hover:bg-gray-800 transition-all shadow-md active:scale-95"
+                  >
+                    <Edit3 className="w-4 h-4" /> Edit
+                  </button>
+                  <button 
+                    onClick={() => handleEdit(bio)}
+                    className="flex-1 flex items-center justify-center gap-2 bg-white border-2 border-rose-600 text-rose-600 py-3 rounded-xl font-bold text-sm hover:bg-rose-50 transition-all active:scale-95"
+                  >
+                    <Download className="w-4 h-4" /> PDF
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        {/* Empty State Instructions */}
+        {!loading && biodatas.length === 0 && (
+          <div className="mt-16 bg-white border border-rose-100 rounded-3xl p-10 flex flex-col md:flex-row gap-8 items-center shadow-sm">
+            <div className="w-20 h-20 bg-rose-50 rounded-full flex items-center justify-center shrink-0">
+              <AlertCircle className="w-10 h-10 text-rose-500" />
+            </div>
+            <div>
+              <h4 className="text-2xl font-bold text-gray-900">Your collection is empty</h4>
+              <p className="text-gray-600 mt-2 max-w-2xl leading-relaxed">
+                Start building your first marriage biodata. Every change you make in the builder is automatically synced to your account so you can finish it on any device.
+              </p>
+            </div>
+          </div>
+        )}
       </main>
+
+      <footer className="bg-white border-t border-gray-100 py-8">
+        <div className="max-w-7xl mx-auto px-4 text-center">
+          <p className="text-gray-400 text-sm font-medium">© {new Date().getFullYear()} ShaadiBio. Premium Biodata Maker.</p>
+        </div>
+      </footer>
     </div>
   );
 };

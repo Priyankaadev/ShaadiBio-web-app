@@ -1,6 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
+  id: null, // <--- Crucial for Cloud Syncing
   personalDetails: {
     fullName: '',
     gender: '',
@@ -58,6 +59,10 @@ const biodataSlice = createSlice({
   name: 'biodata',
   initialState,
   reducers: {
+    // ADDED THIS BACK
+    setBiodataId: (state, action) => {
+      state.id = action.payload;
+    },
     updatePersonalDetails: (state, action) => {
       state.personalDetails = { ...state.personalDetails, ...action.payload };
     },
@@ -87,6 +92,7 @@ const biodataSlice = createSlice({
 });
 
 export const {
+  setBiodataId, // <--- Exported now!
   updatePersonalDetails,
   updateContactDetails,
   updateEducationProfession,

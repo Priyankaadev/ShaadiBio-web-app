@@ -1,30 +1,54 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
-import { updateProfile, updatePassword } from 'firebase/auth';
-import { auth } from '../services/firebase';
-import { setUser } from '../reduxSlices/auth/authSlice';
+import { updateProfile, updatePassword, deleteUser } from 'firebase/auth';
+import { doc, deleteDoc } from 'firebase/firestore';
+import { auth, db } from '../services/firebase';
+import { setUser, logoutUser } from '../reduxSlices/auth/authSlice';
 import { toast } from 'react-hot-toast';
 import { 
   User, 
   Lock, 
   Mail, 
   ShieldCheck, 
-  ChevronRight,
-  ArrowLeft
+  Trash2,
+  ArrowLeft,
+  Loader2
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import DeleteAccountModal from '../components/modals/DeleteAccountModal';
 
 const Settings = () => {
-  const { user } = useSelector((state) => state.auth);
+  const { user, loading: authLoading } = useSelector((state) => state.auth);
   const dispatch = useDispatch();
+  const navigate = useNavigate();
 
-  const [name, setName] = useState(user?.displayName || '');
+  // Local state for forms
+  const [name, setName] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+
+  // Synchronize local name state when user data arrives
+  useEffect(() => {
+    if (user?.displayName) {
+      setName(user.displayName);
+    }
+  }, [user]);
+
+  // CRITICAL: If auth is still loading or user is not found, show a spinner to prevent a crash
+  if (authLoading || !user) {
+    return (
+      <div className="h-screen w-full flex items-center justify-center bg-gray-50">
+        <Loader2 className="w-10 h-10 animate-spin text-rose-600" />
+      </div>
+    );
+  }
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
+    if (!name.trim()) return toast.error("Name cannot be empty");
+    
     setLoading(true);
     try {
       await updateProfile(auth.currentUser, { displayName: name });
@@ -39,12 +63,8 @@ const Settings = () => {
 
   const handleChangePassword = async (e) => {
     e.preventDefault();
-    if (newPassword !== confirmPassword) {
-      return toast.error('Passwords do not match');
-    }
-    if (newPassword.length < 6) {
-      return toast.error('Password must be at least 6 characters');
-    }
+    if (newPassword !== confirmPassword) return toast.error('Passwords do not match');
+    if (newPassword.length < 6) return toast.error('Password must be at least 6 characters');
 
     setLoading(true);
     try {
@@ -54,7 +74,7 @@ const Settings = () => {
       setConfirmPassword('');
     } catch (error) {
       if (error.code === 'auth/requires-recent-login') {
-        toast.error('Please log out and log back in to change your password for security.');
+        toast.error('For security, please logout and log back in before changing password.');
       } else {
         toast.error(error.message);
       }
@@ -63,9 +83,32 @@ const Settings = () => {
     }
   };
 
+  const handleDeleteAccount = async () => {
+    setLoading(true);
+    try {
+      const currentUser = auth.currentUser;
+      const uid = currentUser.uid;
+
+      await deleteDoc(doc(db, 'users', uid));
+      await deleteUser(currentUser);
+
+      toast.success('Account deleted.');
+      dispatch(logoutUser());
+      navigate('/');
+    } catch (error) {
+      if (error.code === 'auth/requires-recent-login') {
+        toast.error('Please re-login to delete your account for security reasons.');
+      } else {
+        toast.error(error.message);
+      }
+    } finally {
+      setLoading(false);
+      setIsDeleteModalOpen(false);
+    }
+  };
+
   return (
-    <div className="min-h-screen bg-gray-50 pb-12">
-      {/* Header */}
+    <div className="min-h-screen bg-gray-50 pb-12 font-sans">
       <div className="bg-white border-b border-gray-200 sticky top-0 z-20">
         <div className="max-w-4xl mx-auto px-4 h-16 flex items-center justify-between">
           <div className="flex items-center gap-4">
@@ -80,14 +123,13 @@ const Settings = () => {
       <main className="max-w-4xl mx-auto px-4 mt-8">
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           
-          {/* Sidebar Info */}
           <div className="md:col-span-1">
-            <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm">
+            <div className="bg-white rounded-2xl p-6 border border-gray-200 shadow-sm sticky top-24">
               <div className="w-20 h-20 bg-rose-100 rounded-full flex items-center justify-center mb-4 text-rose-600">
-                <span className="text-2xl font-bold">{user?.displayName?.[0] || 'U'}</span>
+                <span className="text-3xl font-bold uppercase">{user.displayName?.[0] || 'U'}</span>
               </div>
-              <h2 className="text-lg font-bold text-gray-900">{user?.displayName}</h2>
-              <p className="text-sm text-gray-500 break-all">{user?.email}</p>
+              <h2 className="text-xl font-bold text-gray-900 truncate">{user.displayName || 'User'}</h2>
+              <p className="text-sm text-gray-500 break-all">{user.email}</p>
               <div className="mt-6 pt-6 border-t border-gray-100">
                 <div className="flex items-center gap-2 text-green-600 bg-green-50 px-3 py-1.5 rounded-lg text-xs font-bold uppercase tracking-wider">
                   <ShieldCheck className="w-4 h-4" />
@@ -97,46 +139,43 @@ const Settings = () => {
             </div>
           </div>
 
-          {/* Forms Section */}
           <div className="md:col-span-2 space-y-6">
             
-            {/* Profile Form */}
             <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="p-6 border-b border-gray-100">
                 <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
-                  <User className="w-5 h-5 text-gray-400" /> Personal Information
+                  <User className="w-5 h-5 text-gray-400" /> Profile Information
                 </h3>
               </div>
               <form onSubmit={handleUpdateProfile} className="p-6 space-y-4">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Full Name</label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Display Name</label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none"
-                    placeholder="John Doe"
+                    className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none transition-all"
+                    placeholder="Your name"
                   />
                 </div>
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
-                  <div className="flex items-center gap-2 px-4 py-2 bg-gray-50 border border-gray-200 rounded-lg text-gray-500 cursor-not-allowed">
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                  <div className="flex items-center gap-2 px-4 py-2.5 bg-gray-50 border border-gray-200 rounded-xl text-gray-500 cursor-not-allowed">
                     <Mail className="w-4 h-4" />
-                    <span>{user?.email}</span>
+                    <span>{user.email}</span>
                   </div>
-                  <p className="text-xs text-gray-400 mt-1">Email cannot be changed directly for security.</p>
                 </div>
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-gray-900 text-white px-6 py-2 rounded-lg font-bold hover:bg-gray-800 transition-all disabled:opacity-50"
+                  className="bg-gray-900 text-white px-8 py-2.5 rounded-xl font-bold hover:bg-gray-800 transition-all disabled:opacity-50 flex items-center gap-2 shadow-md"
                 >
-                  {loading ? 'Saving...' : 'Save Changes'}
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Save Profile
                 </button>
               </form>
             </section>
 
-            {/* Password Form */}
             <section className="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
               <div className="p-6 border-b border-gray-100">
                 <h3 className="text-lg font-bold text-gray-900 flex items-center gap-2">
@@ -151,17 +190,17 @@ const Settings = () => {
                       type="password"
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none"
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none transition-all"
                       placeholder="••••••••"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Confirm Password</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Confirm New Password</label>
                     <input
                       type="password"
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
-                      className="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-rose-500 outline-none"
+                      className="w-full px-4 py-2.5 border border-gray-300 rounded-xl focus:ring-2 focus:ring-rose-500 outline-none transition-all"
                       placeholder="••••••••"
                     />
                   </div>
@@ -169,16 +208,42 @@ const Settings = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="bg-white border border-rose-600 text-rose-600 px-6 py-2 rounded-lg font-bold hover:bg-rose-50 transition-all disabled:opacity-50"
+                  className="bg-white border-2 border-rose-600 text-rose-600 px-8 py-2.5 rounded-xl font-bold hover:bg-rose-50 transition-all disabled:opacity-50 flex items-center gap-2"
                 >
-                  {loading ? 'Updating...' : 'Update Password'}
+                  {loading && <Loader2 className="w-4 h-4 animate-spin" />}
+                  Update Password
                 </button>
               </form>
             </section>
 
+            <section className="bg-red-50 rounded-2xl border border-red-200 shadow-sm overflow-hidden">
+              <div className="p-6 border-b border-red-100">
+                <h3 className="text-lg font-bold text-red-900 flex items-center gap-2">
+                  <Trash2 className="w-5 h-5" /> Danger Zone
+                </h3>
+              </div>
+              <div className="p-6">
+                <p className="text-sm text-red-700 mb-4 font-medium">
+                  Deleting your account will permanently wipe all your biodata drafts. This action is irreversible.
+                </p>
+                <button
+                  onClick={() => setIsDeleteModalOpen(true)}
+                  className="bg-red-600 text-white px-6 py-2.5 rounded-xl font-bold hover:bg-red-700 transition-all shadow-md active:scale-95"
+                >
+                  Delete My Account
+                </button>
+              </div>
+            </section>
           </div>
         </div>
       </main>
+
+      <DeleteAccountModal 
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        onConfirm={handleDeleteAccount}
+        loading={loading}
+      />
     </div>
   );
 };
