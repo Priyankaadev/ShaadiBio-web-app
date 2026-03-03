@@ -4,7 +4,8 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import toast from 'react-hot-toast';
-import { Mail, Lock, Eye, EyeOff, Loader2 } from 'lucide-react';
+// Added the X icon here
+import { Mail, Lock, Eye, EyeOff, Loader2, X } from 'lucide-react';
 import { useDispatch } from 'react-redux';
 import { loginUser } from '../reduxSlices/auth/authSlice';
 
@@ -32,14 +33,24 @@ const Login = () => {
       toast.success('Successfully logged in!');
       navigate('/dashboard'); 
     } catch (error) {
-      toast.error( 'Failed to log in. Please check your credentials.');
+      toast.error('Failed to log in. Please check your credentials.');
     }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
-      <div className="flex w-full max-w-4xl bg-white shadow-xl rounded-2xl overflow-hidden">
+      {/* Added 'relative' to the main card container to position the close button */}
+      <div className="flex w-full max-w-4xl bg-white shadow-xl rounded-2xl overflow-hidden relative">
         
+        {/* Cancel/Close Button */}
+        <Link 
+          to="/" 
+          className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:text-gray-700 hover:bg-gray-100 transition-all z-10"
+          title="Return to Home"
+        >
+          <X className="w-6 h-6" />
+        </Link>
+
         <div className="hidden md:flex md:w-1/2 bg-rose-600 p-12 flex-col justify-center text-white">
           <h2 className="text-4xl font-bold mb-4">Welcome Back to ShaadiBio</h2>
           <p className="text-rose-100 text-lg">
@@ -48,7 +59,7 @@ const Login = () => {
         </div>
 
         <div className="w-full md:w-1/2 p-8 md:p-12 flex flex-col justify-center">
-          <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center md:text-left">
+          <h3 className="text-2xl font-bold text-gray-800 mb-6 text-center md:text-left mt-4 md:mt-0">
             Sign In to Your Account
           </h3>
 
