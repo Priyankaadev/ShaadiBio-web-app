@@ -1,12 +1,12 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-const ModernTemplate = ({ themeColor = '#0f172a' }) => {
+const ModernTemplate = ({ themeColor = '#0f172a', isRegistered }) => {
   const biodata = useSelector((state) => state.biodata);
   const { user } = useSelector((state) => state.auth);
   const { personalDetails, contactDetails, educationProfession, familyDetails, profilePhoto } = biodata;
 
-  const showWatermark = !user || !user.isPremium;
+  const showWatermark = !user;
 
   return (
     <div className="flex bg-white h-full w-full font-sans text-gray-800 overflow-hidden shadow-2xl relative">

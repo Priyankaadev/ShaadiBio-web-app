@@ -9,7 +9,8 @@ import {
   LayoutTemplate, 
   LogOut, 
   ChevronRight, 
-  Unlock 
+  Unlock, 
+  Heart
 } from 'lucide-react';
 import { logoutUser } from '../reduxSlices/auth/authSlice';
 import { resetBiodata } from '../reduxSlices/biodata/biodataSlice';
@@ -41,10 +42,10 @@ const Home = () => {
       <nav className="bg-[#fbfbfd]/80 backdrop-blur-md border-b border-gray-200/50 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="text-rose-600 transition-transform group-hover:scale-105">
-              <FileText className="h-6 w-6 fill-current" />
+            <div className="bg-gradient-to-br from-rose-400 to-orange-400 p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
+              <Heart className="h-5 w-5 fill-current" />
             </div>
-            <span className="text-xl font-bold tracking-tight">ShaadiBio</span>
+            <span className="text-2xl font-bold tracking-tight text-[#2C2A29]">ShaadiBio</span>
           </Link>
           
           <div className="flex items-center gap-6 text-sm font-semibold">

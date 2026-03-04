@@ -1,12 +1,12 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-const FloralTemplate = ({ themeColor = '#e11d48' }) => {
+const FloralTemplate = ({ themeColor = '#e11d48', isRegistered }) => {
   const biodata = useSelector((state) => state.biodata);
   const { user } = useSelector((state) => state.auth);
   const { personalDetails, contactDetails, educationProfession, familyDetails, profilePhoto } = biodata;
 
-  const showWatermark = !user || !user.isPremium;
+  const showWatermark = !user;
 
   const SectionHeader = ({ title }) => (
     <div className="flex justify-center w-full my-5">

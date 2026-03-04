@@ -1,12 +1,12 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-const RoyalTemplate = ({ themeColor = '#d97706' }) => {
+const RoyalTemplate = ({ themeColor = '#d97706', isRegistered }) => {
   const biodata = useSelector((state) => state.biodata);
   const { user } = useSelector((state) => state.auth);
   const { personalDetails, contactDetails, educationProfession, familyDetails, profilePhoto } = biodata;
 
-  const showWatermark = !user || !user.isPremium;
+  const showWatermark = !user;
 
   return (
     <div className="bg-[#fffdfa] p-6 h-full w-full font-serif text-gray-900 border-[12px] relative overflow-hidden" style={{ borderColor: themeColor }}>

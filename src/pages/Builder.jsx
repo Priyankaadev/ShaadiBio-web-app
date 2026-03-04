@@ -30,6 +30,7 @@ import {
   Eye,
   Pencil,
   AlertCircle,
+  Heart,
 } from "lucide-react";
 
 import PersonalForm from "../components/forms/PersonalForm";
@@ -43,6 +44,7 @@ import RoyalTemplate from "../components/templates/RoyalTemplate";
 import FloralTemplate from "../components/templates/FloralTemplate";
 import MinimalTemplate from "../components/templates/MinimalTemplate";
 import EducationProfessionForm from "@/components/forms/EducationProfessionFrom";
+import EliteTemplate from "@/components/templates/EliteTemplate";
 
 const Builder = () => {
   const dispatch = useDispatch();
@@ -75,6 +77,7 @@ const Builder = () => {
     { id: "royal", name: "Royal Heritage" },
     { id: "floral", name: "Elegant Floral" },
     { id: "minimal", name: "Clean Simple" },
+    { id: "elite", name: "Elite style" },
   ];
 
   const colors = [
@@ -166,14 +169,12 @@ const Builder = () => {
     <div className="flex flex-col h-screen bg-white overflow-hidden">
       <header className="h-16 border-b border-gray-200 bg-white flex items-center justify-between px-4 sm:px-6 shrink-0 z-30">
         <div className="flex items-center gap-3 sm:gap-6">
-          <Link to="/" className="flex items-center gap-2 hover:opacity-80 transition-all active:scale-95">
-            <div className="bg-rose-600 p-1.5 rounded-lg">
-              <FileText className="h-5 w-5 text-white" />
-            </div>
-            <span className="text-xl font-bold text-gray-900 hidden sm:block tracking-tight">
-              Shaadi<span className="text-rose-600">Bio</span>
-            </span>
-          </Link>
+           <Link to="/" className="flex items-center gap-2 group">
+                      <div className="bg-gradient-to-br from-rose-400 to-orange-400 p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
+                        <Heart className="h-5 w-5 fill-current" />
+                      </div>
+                      <span className="text-2xl font-bold tracking-tight text-[#2C2A29]">ShaadiBio</span>
+                    </Link>
 
           <div className="h-6 w-[1px] bg-gray-200 hidden sm:block"></div>
 
@@ -313,11 +314,12 @@ const Builder = () => {
             className="w-full max-w-[210mm] min-h-[297mm] bg-white shadow-2xl rounded-sm transition-all duration-300 overflow-hidden shrink-0 mx-auto"
             style={{ aspectRatio: "210 / 297" }}
           >
-            {selectedTemplate === "classic" && <ClassicTemplate themeColor={themeColor} />}
-            {selectedTemplate === "modern" && <ModernTemplate themeColor={themeColor} />}
-            {selectedTemplate === "royal" && <RoyalTemplate themeColor={themeColor} />}
-            {selectedTemplate === "floral" && <FloralTemplate themeColor={themeColor} />}
-            {selectedTemplate === "minimal" && <MinimalTemplate themeColor={themeColor} />}
+            {selectedTemplate === "classic" && <ClassicTemplate themeColor={themeColor} isRegistered={!!user} />}
+            {selectedTemplate === "modern" && <ModernTemplate themeColor={themeColor} isRegistered={!!user} />}
+            {selectedTemplate === "royal" && <RoyalTemplate themeColor={themeColor} isRegistered={!!user} />}
+            {selectedTemplate === "floral" && <FloralTemplate themeColor={themeColor} isRegistered={!!user} />}
+            {selectedTemplate === "minimal" && <MinimalTemplate themeColor={themeColor} isRegistered={!!user} />}
+            {selectedTemplate === "elite" && <EliteTemplate themeColor={themeColor} isRegistered={!!user} />}
           </div>
         </div>
       </div>

@@ -21,7 +21,8 @@ import {
   Trash2, 
   Loader2,
   AlertCircle,
-  Settings as SettingsIcon
+  Settings as SettingsIcon,
+  Heart
 } from 'lucide-react';
 import { logoutUser } from '../reduxSlices/auth/authSlice';
 import { resetBiodata, loadSavedBiodata } from '../reduxSlices/biodata/biodataSlice';
@@ -96,13 +97,11 @@ const Dashboard = () => {
       {/* --- DASHBOARD NAVIGATION --- */}
       <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2 group transition-all active:scale-95">
-            <div className="bg-rose-600 p-1.5 rounded-lg group-hover:shadow-md">
-              <FileText className="h-6 w-6 text-white" />
+         <Link to="/" className="flex items-center gap-2 group">
+            <div className="bg-gradient-to-br from-rose-400 to-orange-400 p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
+              <Heart className="h-5 w-5 fill-current" />
             </div>
-            <span className="text-2xl font-bold text-gray-900 tracking-tight">
-              Shaadi<span className="text-rose-600">Bio</span>
-            </span>
+            <span className="text-2xl font-bold tracking-tight text-[#2C2A29]">ShaadiBio</span>
           </Link>
           
           <div className="flex items-center gap-4 md:gap-8">

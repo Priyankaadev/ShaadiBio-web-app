@@ -1,12 +1,12 @@
 import React from 'react';
 import { useSelector } from 'react-redux';
 
-const ClassicTemplate = ({ themeColor = '#e11d48' }) => {
+const ClassicTemplate = ({ themeColor = '#e11d48', isRegistered }) => {
   const biodata = useSelector((state) => state.biodata);
   const { user } = useSelector((state) => state.auth);
   const { personalDetails, contactDetails, educationProfession, familyDetails, profilePhoto } = biodata;
 
-  const showWatermark = !user || !user.isPremium;
+  const showWatermark = !user;
 
   return (
     <div className="bg-white p-8 h-full w-full font-sans text-gray-800 relative overflow-hidden">
