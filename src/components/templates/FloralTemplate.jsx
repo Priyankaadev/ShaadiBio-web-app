@@ -52,7 +52,7 @@ const FloralTemplate = ({ themeColor = '#e11d48', isRegistered }) => {
           
           <SectionHeader title="Personal Details" />
           <p>
-            DOB: {personalDetails.dateOfBirth} &nbsp;|&nbsp; 
+            DOB: {personalDetails.dateOfBirth} &nbsp;
            
           </p>
           <p>Place: {biodata.horoscope?.placeOfBirth}</p>
@@ -61,7 +61,7 @@ const FloralTemplate = ({ themeColor = '#e11d48', isRegistered }) => {
             Caste: {personalDetails.caste}
           </p>
           <p>
-            Height: {personalDetails.height} &nbsp;|&nbsp; 
+            Height: {personalDetails.height} &nbsp;
           
           </p>
           <p>

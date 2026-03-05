@@ -31,7 +31,7 @@ import {
   Pencil,
   AlertCircle,
   Heart,
-  Crown // Added Crown icon for premium badge
+  Crown 
 } from "lucide-react";
 
 import PersonalForm from "../components/forms/PersonalForm";
@@ -49,7 +49,7 @@ import EliteTemplate from "@/components/templates/EliteTemplate";
 
 const Builder = () => {
   const dispatch = useDispatch();
-  const navigate = useNavigate(); // Added for redirection
+  const navigate = useNavigate();
   const biodata = useSelector((state) => state.biodata);
   const { user } = useSelector((state) => state.auth);
 
@@ -62,6 +62,7 @@ const Builder = () => {
   const [selectedTemplate, setSelectedTemplate] = useState("classic");
 
   const templateRef = useRef(null);
+  const exportTemplateRef = useRef(null);
 
   const formSections = [
     { id: "design", label: "Design", icon: Palette },
@@ -73,7 +74,6 @@ const Builder = () => {
     { id: "photo", label: "Profile Photo", icon: ImageIcon },
   ];
 
-  // Added isPremium flag to elite
   const templates = [
     { id: "classic", name: "Classic Elegance" },
     { id: "modern", name: "Modern Minimalist" },
@@ -103,7 +103,7 @@ const Builder = () => {
         settings: { template: selectedTemplate, color: themeColor },
         updatedAt: serverTimestamp(),
         userId: uid,
-        title: biodata.personalDetails?.fullName || "Untitled Biodata",
+        title: biodata?.personalDetails?.fullName || "Untitled Biodata",
       };
 
       if (biodata.id) {
@@ -115,7 +115,6 @@ const Builder = () => {
 
       if (!isSilent) toast.success("Progress saved to cloud");
     } catch (error) {
-      console.error("Cloud Save Error:", error);
       if (!isSilent) toast.error("Failed to save progress");
     } finally {
       if (!isSilent) setIsSaving(false);
@@ -132,28 +131,27 @@ const Builder = () => {
   }, [biodata, user, selectedTemplate, themeColor]);
 
   const handleDownloadPDF = async () => {
-    // PRE-DOWNLOAD CHECK: Verify Premium Status
     const currentTemplateDef = templates.find((t) => t.id === selectedTemplate);
     
     if (currentTemplateDef?.isPremium) {
-      // Check if user is logged in AND has premium status
       if (!user || !user.isPremium) {
-        toast.error("This is a Premium Template. Upgrade to download without watermarks!", { duration: 4000 });
-        navigate('/pricing'); // Change this route to whatever your subscription page is
+        toast.error("Premium Template. Please subscribe to download.");
+        navigate('/pricing'); 
         return;
       }
     }
 
-    const element = templateRef.current;
+    const element = exportTemplateRef.current;
     if (!element) return;
 
     setIsDownloading(true);
     try {
       const canvas = await html2canvas(element, {
-        scale: 3, // High-res export
+        scale: 2, 
         useCORS: true,
         logging: false,
         backgroundColor: "#ffffff",
+        windowWidth: 794,
       });
 
       const imgData = canvas.toDataURL("image/png");
@@ -163,22 +161,11 @@ const Builder = () => {
         format: "a4",
       });
 
-      // --- NEW PROPORTIONAL SCALING MATH ---
-      
-      // 1. We know we want the PDF to be exactly A4 width (210mm)
       const pdfWidth = 210; 
-      
-      // 2. We calculate the exact proportion ratio of the web canvas
-      // Formula: (Canvas Height / Canvas Width) * PDF Target Width
-      // This figures out: "If width is exactly 210mm, what must the height be to not squish the image?"
       const imgHeight = (canvas.height * pdfWidth) / canvas.width; 
-
-      // 3. Add the image to the PDF using our calculated height instead of a forced 297mm
       pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, imgHeight);
       
-      // --------------------------------------
-
-      const fileName = `${biodata.personalDetails?.fullName || "Biodata"}_ShaadiBio.pdf`;
+      const fileName = `${biodata?.personalDetails?.fullName || "Biodata"}_ShaadiBio.pdf`;
       pdf.save(fileName);
       
       if (!user) {
@@ -187,7 +174,6 @@ const Builder = () => {
         toast.success("Download Complete");
       }
     } catch (error) {
-      console.error("PDF Export Error:", error);
       toast.error("Failed to generate PDF");
     } finally {
       setIsDownloading(false);
@@ -195,7 +181,7 @@ const Builder = () => {
   };
 
   return (
-    <div className="flex flex-col h-screen bg-white overflow-hidden">
+    <div className="flex flex-col h-screen bg-white overflow-hidden relative">
       <header className="h-16 border-b border-gray-200 bg-white flex items-center justify-between px-4 sm:px-6 shrink-0 z-30">
         <div className="flex items-center gap-3 sm:gap-6">
            <Link to="/" className="flex items-center gap-2 group">
@@ -256,7 +242,6 @@ const Builder = () => {
             </Link>
           )}
 
-          {/* Download Button */}
           <button
             onClick={handleDownloadPDF}
             disabled={isDownloading}
@@ -320,7 +305,6 @@ const Builder = () => {
                             onClick={() => setSelectedTemplate(template.id)}
                             className={`relative p-4 border-2 rounded-xl text-left transition-all overflow-hidden ${selectedTemplate === template.id ? "border-rose-600 bg-rose-50" : "border-gray-200 hover:border-rose-300"}`}
                           >
-                            {/* Premium Badge */}
                             {template.isPremium && (
                               <div className="absolute top-0 right-0 bg-gradient-to-r from-amber-400 to-amber-600 text-white text-[10px] font-bold px-2 py-1 rounded-bl-lg flex items-center gap-1 shadow-sm">
                                 <Crown className="w-3 h-3" /> PRO
@@ -344,21 +328,39 @@ const Builder = () => {
           </div>
         </div>
 
-        <div className={`lg:flex lg:flex-1 bg-slate-100 relative overflow-auto items-start justify-center p-4 sm:p-12 ${showMobilePreview ? "flex w-full" : "hidden"}`}>
-          <div
-            ref={templateRef}
-            className="w-full max-w-[210mm] min-h-[297mm] bg-white shadow-2xl rounded-sm transition-all duration-300 overflow-hidden shrink-0 mx-auto"
-            style={{ aspectRatio: "210 / 297" }}
-          >
-            {selectedTemplate === "classic" && <ClassicTemplate themeColor={themeColor} isRegistered={!!user} />}
-            {selectedTemplate === "modern" && <ModernTemplate themeColor={themeColor} isRegistered={!!user} />}
-            {selectedTemplate === "royal" && <RoyalTemplate themeColor={themeColor} isRegistered={!!user} />}
-            {selectedTemplate === "floral" && <FloralTemplate themeColor={themeColor} isRegistered={!!user} />}
-            {selectedTemplate === "minimal" && <MinimalTemplate themeColor={themeColor} isRegistered={!!user} />}
-            {selectedTemplate === "elite" && <EliteTemplate themeColor={themeColor} isRegistered={!!user} />}
+        <div className={`flex-1 bg-slate-200 overflow-auto p-4 md:p-8 ${showMobilePreview ? "block" : "hidden lg:block"}`}>
+          <div className="flex justify-center min-w-max">
+            <div
+              ref={templateRef}
+              className="bg-white shadow-2xl shrink-0"
+              style={{ width: "794px", minHeight: "1123px" }}
+            >
+              {selectedTemplate === "classic" && <ClassicTemplate themeColor={themeColor} />}
+              {selectedTemplate === "modern" && <ModernTemplate themeColor={themeColor} />}
+              {selectedTemplate === "royal" && <RoyalTemplate themeColor={themeColor} />}
+              {selectedTemplate === "floral" && <FloralTemplate themeColor={themeColor} />}
+              {selectedTemplate === "minimal" && <MinimalTemplate themeColor={themeColor} />}
+              {selectedTemplate === "elite" && <EliteTemplate themeColor={themeColor} />}
+            </div>
           </div>
         </div>
       </div>
+
+      <div style={{ position: "absolute", top: "-9999px", left: "-9999px", pointerEvents: "none", opacity: 0 }}>
+        <div 
+          ref={exportTemplateRef} 
+          className="bg-white shrink-0" 
+          style={{ width: "794px", minHeight: "1123px" }}
+        >
+          {selectedTemplate === "classic" && <ClassicTemplate themeColor={themeColor} />}
+          {selectedTemplate === "modern" && <ModernTemplate themeColor={themeColor} />}
+          {selectedTemplate === "royal" && <RoyalTemplate themeColor={themeColor} />}
+          {selectedTemplate === "floral" && <FloralTemplate themeColor={themeColor} />}
+          {selectedTemplate === "minimal" && <MinimalTemplate themeColor={themeColor} />}
+          {selectedTemplate === "elite" && <EliteTemplate themeColor={themeColor} />}
+        </div>
+      </div>
+
     </div>
   );
 };
