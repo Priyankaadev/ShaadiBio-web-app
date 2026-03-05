@@ -1,7 +1,7 @@
 import { createSlice } from '@reduxjs/toolkit';
 
 const initialState = {
-  id: null, // <--- Crucial for Cloud Syncing
+  id: null, 
   personalDetails: {
     fullName: '',
     gender: '',

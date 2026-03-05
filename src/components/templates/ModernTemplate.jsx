@@ -105,7 +105,7 @@ const ModernTemplate = ({ themeColor = '#0f172a', isRegistered }) => {
           <div className="grid grid-cols-2 gap-y-5 gap-x-4 text-[14px]">
             <div><span className="text-gray-500 block text-xs uppercase font-semibold tracking-tighter">Father's Name</span> <span className="font-medium block">{familyDetails.fatherName}</span> <span className="text-xs text-gray-400">{familyDetails.fatherOccupation}</span></div>
             <div><span className="text-gray-500 block text-xs uppercase font-semibold tracking-tighter">Mother's Name</span> <span className="font-medium block">{familyDetails.motherName}</span> <span className="text-xs text-gray-400">{familyDetails.motherOccupation}</span></div>
-            <div><span className="text-gray-500 block text-xs uppercase font-semibold tracking-tighter">Siblings</span> <span className="font-medium">{familyDetails.siblings}</span></div>
+            
             <div><span className="text-gray-500 block text-xs uppercase font-semibold tracking-tighter">Family Type</span> <span className="font-medium">{familyDetails.familyType}</span></div>
             <div className="col-span-2"><span className="text-gray-500 block text-xs uppercase font-semibold tracking-tighter">Native Place</span> <span className="font-medium">{familyDetails.nativePlace}</span></div>
           </div>

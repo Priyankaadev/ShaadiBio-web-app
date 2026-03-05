@@ -20,6 +20,7 @@ import ProtectedRoute from "./routes/ProtectedRoute";
 import PublicRoute from "./routes/PublicRoute";
 import Dashboard from "./pages/Dashboard";
 import Settings from "./pages/Settings";
+import Pricing from "./pages/Pricing";
 
 const App = () => {
   const dispatch = useDispatch();
@@ -82,6 +83,7 @@ const App = () => {
 
           {/* Fallback redirect */}
           <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="/pricing" element={<Pricing />} />
         </Routes>
       </Router>
     </>

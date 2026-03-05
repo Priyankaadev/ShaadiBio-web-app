@@ -10,7 +10,8 @@ import {
   LogOut, 
   ChevronRight, 
   Unlock, 
-  Heart
+  Heart,
+  Crown // Added Crown
 } from 'lucide-react';
 import { logoutUser } from '../reduxSlices/auth/authSlice';
 import { resetBiodata } from '../reduxSlices/biodata/biodataSlice';
@@ -25,7 +26,6 @@ const Home = () => {
   };
 
   const handleStartBuilder = () => {
-    // Reset biodata state for a fresh start in Guest Mode
     dispatch(resetBiodata());
     navigate('/builder');
   };
@@ -42,13 +42,18 @@ const Home = () => {
       <nav className="bg-[#fbfbfd]/80 backdrop-blur-md border-b border-gray-200/50 sticky top-0 z-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2 group">
-            <div className="bg-gradient-to-br from-rose-400 to-orange-400 p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
+            <div className="bg-gradient-to-br from-rose-400 to-rose-600  p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
               <Heart className="h-5 w-5 fill-current" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-[#2C2A29]">ShaadiBio</span>
           </Link>
           
           <div className="flex items-center gap-6 text-sm font-semibold">
+            {/* Added Pricing Link in Nav */}
+            <Link to="/pricing" className="text-gray-500 hover:text-gray-900 transition-colors hidden sm:block">
+              Pricing
+            </Link>
+
             {user ? (
               <>
                 <Link to="/dashboard" className="text-gray-500 hover:text-gray-900 transition-colors">
@@ -100,7 +105,8 @@ const Home = () => {
 
             <motion.p variants={fadeUpVariant} className="text-xl md:text-2xl text-gray-500 max-w-2xl mb-10 font-medium leading-relaxed">
               Design a beautiful marriage biodata for free. {user ? "Manage multiple versions" : "Guest Users can try templates and download instantly"}.
-              {!user && <span className="text-rose-600 font-bold"> Register to remove watermark</span>}.
+              <br />
+              <span className="text-rose-600 font-bold">Upgrade to Premium for Elite templates and clean PDFs.</span>
             </motion.p>
 
             <motion.div variants={fadeUpVariant} className="flex flex-col sm:flex-row items-center gap-6">
@@ -110,15 +116,13 @@ const Home = () => {
               >
                 {user ? "Back to Builder" : "Start for Free"}
               </button>
-              {!user && (
-                <Link 
-                  to="/register" 
-                  className="group flex items-center gap-1 text-lg font-bold text-gray-900 hover:text-rose-600 transition-colors"
-                >
-                  Sign up for Clean PDF
-                  <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Link>
-              )}
+              <Link 
+                to="/pricing" 
+                className="group flex items-center gap-1 text-lg font-bold text-gray-900 hover:text-rose-600 transition-colors"
+              >
+                View Premium Plans
+                <ChevronRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+              </Link>
             </motion.div>
           </motion.div>
         </div>
@@ -153,13 +157,16 @@ const Home = () => {
             
             <div className="grid grid-cols-1 md:grid-cols-3 gap-16 lg:gap-24">
               <div className="flex flex-col items-center md:items-start text-center md:text-left">
-                <div className="mb-6 w-14 h-14 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-600">
+                <div className="mb-6 w-14 h-14 bg-rose-50 rounded-2xl flex items-center justify-center text-rose-600 relative">
                   <LayoutTemplate className="w-8 h-8 stroke-[2]" />
+                  {/* Premium Badge on feature */}
+                  <div className="absolute -top-2 -right-2 bg-amber-500 text-white p-1 rounded-full shadow-sm">
+                    <Crown className="w-3 h-3" />
+                  </div>
                 </div>
-                <h3 className="text-2xl font-bold mb-3">Premium Styles</h3>
+                <h3 className="text-2xl font-bold mb-3">Elite Templates</h3>
                 <p className="text-gray-500 text-lg leading-relaxed font-medium">
-                  Switch between traditional and modern templates instantly.
-                  Customize fonts and colors to match your personality.
+                  Switch between traditional, modern, and highly-curated <span className="text-amber-600 font-bold">Premium designs</span>. Customize fonts and colors to match your personality.
                 </p>
               </div>
 
@@ -181,7 +188,7 @@ const Home = () => {
                 <h3 className="text-2xl font-bold mb-3">Flexible Downloads</h3>
                 <p className="text-gray-500 text-lg leading-relaxed font-medium">
                   Guest users get high-res watermarked PDFs.
-                  Log in to remove watermarks and save multiple versions.
+                  <span className="text-amber-600 font-bold"> Subscribe </span> to remove watermarks and save multiple versions.
                 </p>
               </div>
             </div>

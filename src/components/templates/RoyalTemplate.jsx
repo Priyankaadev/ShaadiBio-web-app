@@ -23,7 +23,7 @@ const RoyalTemplate = ({ themeColor = '#d97706', isRegistered }) => {
         
         <div className="text-center mb-8 w-full border-b border-gray-300 pb-8">
           <h2 className="text-sm tracking-[0.3em] text-gray-500 mb-4 uppercase">|| Shri Ganeshay Namah ||</h2>
-          <h1 className="text-5xl font-bold mb-3 uppercase tracking-wider" style={{ color: themeColor }}>
+          <h1 className="text-3xl font-bold mb-3 uppercase tracking-wider" style={{ color: themeColor }}>
             {personalDetails.fullName}
           </h1>
           <p className="text-lg italic text-gray-600">Marriage Biodata</p>
@@ -44,7 +44,7 @@ const RoyalTemplate = ({ themeColor = '#d97706', isRegistered }) => {
             <div className="grid grid-cols-2 gap-x-12 gap-y-3 text-[15px] px-8">
               <div className="flex justify-between"><span className="font-semibold text-gray-600">Date of Birth</span> <span>{personalDetails.dateOfBirth}</span></div>
               <div className="flex justify-between"><span className="font-semibold text-gray-600">Height</span> <span>{personalDetails.height}</span></div>
-              <div className="flex justify-between"><span className="font-semibold text-gray-600">Religion/Caste</span> <span>{personalDetails.religion}{personalDetails.caste ? `, ${personalDetails.caste}` : ''}</span></div>
+              <div className="flex justify-between"><span className="font-semibold text-gray-600">Religion</span> <span>{personalDetails.religion}{personalDetails.caste ? `, ${personalDetails.caste}` : ''}</span></div>
               <div className="flex justify-between"><span className="font-semibold text-gray-600">Mother Tongue</span> <span>{personalDetails.motherTongue}</span></div>
               <div className="flex justify-between"><span className="font-semibold text-gray-600">Marital Status</span> <span>{personalDetails.maritalStatus}</span></div>
             </div>

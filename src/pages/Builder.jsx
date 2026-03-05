@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useSelector, useDispatch } from "react-redux";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import html2canvas from "html2canvas";
 import jsPDF from "jspdf";
 import {
@@ -31,6 +31,7 @@ import {
   Pencil,
   AlertCircle,
   Heart,
+  Crown // Added Crown icon for premium badge
 } from "lucide-react";
 
 import PersonalForm from "../components/forms/PersonalForm";
@@ -48,6 +49,7 @@ import EliteTemplate from "@/components/templates/EliteTemplate";
 
 const Builder = () => {
   const dispatch = useDispatch();
+  const navigate = useNavigate(); // Added for redirection
   const biodata = useSelector((state) => state.biodata);
   const { user } = useSelector((state) => state.auth);
 
@@ -71,13 +73,14 @@ const Builder = () => {
     { id: "photo", label: "Profile Photo", icon: ImageIcon },
   ];
 
+  // Added isPremium flag to elite
   const templates = [
     { id: "classic", name: "Classic Elegance" },
     { id: "modern", name: "Modern Minimalist" },
     { id: "royal", name: "Royal Heritage" },
     { id: "floral", name: "Elegant Floral" },
     { id: "minimal", name: "Clean Simple" },
-    { id: "elite", name: "Elite style" },
+    { id: "elite", name: "Elite Style", isPremium: true }, 
   ];
 
   const colors = [
@@ -129,13 +132,25 @@ const Builder = () => {
   }, [biodata, user, selectedTemplate, themeColor]);
 
   const handleDownloadPDF = async () => {
+    // PRE-DOWNLOAD CHECK: Verify Premium Status
+    const currentTemplateDef = templates.find((t) => t.id === selectedTemplate);
+    
+    if (currentTemplateDef?.isPremium) {
+      // Check if user is logged in AND has premium status
+      if (!user || !user.isPremium) {
+        toast.error("This is a Premium Template. Upgrade to download without watermarks!", { duration: 4000 });
+        navigate('/pricing'); // Change this route to whatever your subscription page is
+        return;
+      }
+    }
+
     const element = templateRef.current;
     if (!element) return;
 
     setIsDownloading(true);
     try {
       const canvas = await html2canvas(element, {
-        scale: 3,
+        scale: 3, // High-res export
         useCORS: true,
         logging: false,
         backgroundColor: "#ffffff",
@@ -148,7 +163,21 @@ const Builder = () => {
         format: "a4",
       });
 
-      pdf.addImage(imgData, "PNG", 0, 0, 210, 297);
+      // --- NEW PROPORTIONAL SCALING MATH ---
+      
+      // 1. We know we want the PDF to be exactly A4 width (210mm)
+      const pdfWidth = 210; 
+      
+      // 2. We calculate the exact proportion ratio of the web canvas
+      // Formula: (Canvas Height / Canvas Width) * PDF Target Width
+      // This figures out: "If width is exactly 210mm, what must the height be to not squish the image?"
+      const imgHeight = (canvas.height * pdfWidth) / canvas.width; 
+
+      // 3. Add the image to the PDF using our calculated height instead of a forced 297mm
+      pdf.addImage(imgData, "PNG", 0, 0, pdfWidth, imgHeight);
+      
+      // --------------------------------------
+
       const fileName = `${biodata.personalDetails?.fullName || "Biodata"}_ShaadiBio.pdf`;
       pdf.save(fileName);
       
@@ -170,11 +199,11 @@ const Builder = () => {
       <header className="h-16 border-b border-gray-200 bg-white flex items-center justify-between px-4 sm:px-6 shrink-0 z-30">
         <div className="flex items-center gap-3 sm:gap-6">
            <Link to="/" className="flex items-center gap-2 group">
-                      <div className="bg-gradient-to-br from-rose-400 to-orange-400 p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
-                        <Heart className="h-5 w-5 fill-current" />
-                      </div>
-                      <span className="text-2xl font-bold tracking-tight text-[#2C2A29]">ShaadiBio</span>
-                    </Link>
+              <div className="bg-gradient-to-br from-rose-400 to-rose-600 p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
+                <Heart className="h-5 w-5 fill-current" />
+              </div>
+              <span className="text-2xl font-bold tracking-tight text-[#2C2A29]">ShaadiBio</span>
+            </Link>
 
           <div className="h-6 w-[1px] bg-gray-200 hidden sm:block"></div>
 
@@ -227,6 +256,7 @@ const Builder = () => {
             </Link>
           )}
 
+          {/* Download Button */}
           <button
             onClick={handleDownloadPDF}
             disabled={isDownloading}
@@ -288,9 +318,15 @@ const Builder = () => {
                           <button
                             key={template.id}
                             onClick={() => setSelectedTemplate(template.id)}
-                            className={`p-4 border-2 rounded-xl text-left transition-all ${selectedTemplate === template.id ? "border-rose-600 bg-rose-50" : "border-gray-200 hover:border-rose-300"}`}
+                            className={`relative p-4 border-2 rounded-xl text-left transition-all overflow-hidden ${selectedTemplate === template.id ? "border-rose-600 bg-rose-50" : "border-gray-200 hover:border-rose-300"}`}
                           >
-                            <p className={`font-semibold text-sm ${selectedTemplate === template.id ? "text-rose-700" : "text-gray-700"}`}>{template.name}</p>
+                            {/* Premium Badge */}
+                            {template.isPremium && (
+                              <div className="absolute top-0 right-0 bg-gradient-to-r from-amber-400 to-amber-600 text-white text-[10px] font-bold px-2 py-1 rounded-bl-lg flex items-center gap-1 shadow-sm">
+                                <Crown className="w-3 h-3" /> PRO
+                              </div>
+                            )}
+                            <p className={`font-semibold text-sm mt-1 ${selectedTemplate === template.id ? "text-rose-700" : "text-gray-700"}`}>{template.name}</p>
                           </button>
                         ))}
                       </div>

@@ -22,7 +22,8 @@ import {
   Loader2,
   AlertCircle,
   Settings as SettingsIcon,
-  Heart
+  Heart,
+  Crown // Added Crown
 } from 'lucide-react';
 import { logoutUser } from '../reduxSlices/auth/authSlice';
 import { resetBiodata, loadSavedBiodata } from '../reduxSlices/biodata/biodataSlice';
@@ -98,13 +99,29 @@ const Dashboard = () => {
       <nav className="bg-white shadow-sm border-b border-gray-200 sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
          <Link to="/" className="flex items-center gap-2 group">
-            <div className="bg-gradient-to-br from-rose-400 to-orange-400 p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
+            <div className="bg-gradient-to-br from-rose-400 to-rose-600  p-2 rounded-xl text-white shadow-sm group-hover:shadow-md transition-all">
               <Heart className="h-5 w-5 fill-current" />
             </div>
             <span className="text-2xl font-bold tracking-tight text-[#2C2A29]">ShaadiBio</span>
           </Link>
           
           <div className="flex items-center gap-4 md:gap-8">
+            
+            {/* Upgrade Button or PRO badge */}
+            {!user?.isPremium ? (
+              <Link 
+                to="/pricing" 
+                className="hidden sm:flex items-center gap-1.5 bg-gradient-to-r from-amber-400 to-amber-600 text-white px-4 py-1.5 rounded-full font-bold text-sm shadow-sm hover:shadow-md transition-all hover:scale-105"
+              >
+                <Crown className="w-4 h-4" /> 
+                Upgrade
+              </Link>
+            ) : (
+              <span className="hidden sm:flex items-center gap-1 text-amber-500 font-bold text-xs uppercase tracking-widest bg-amber-50 px-3 py-1 rounded-full">
+                <Crown className="w-3 h-3" /> PRO
+              </span>
+            )}
+
             <Link to="/settings" className="text-gray-500 hover:text-gray-900 p-2 transition-colors">
               <SettingsIcon className="w-5 h-5" />
             </Link>

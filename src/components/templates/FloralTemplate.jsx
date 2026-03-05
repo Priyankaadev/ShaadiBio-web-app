@@ -53,7 +53,7 @@ const FloralTemplate = ({ themeColor = '#e11d48', isRegistered }) => {
           <SectionHeader title="Personal Details" />
           <p>
             DOB: {personalDetails.dateOfBirth} &nbsp;|&nbsp; 
-            Time: {biodata.horoscope?.timeOfBirth}
+           
           </p>
           <p>Place: {biodata.horoscope?.placeOfBirth}</p>
           <p>
@@ -62,10 +62,10 @@ const FloralTemplate = ({ themeColor = '#e11d48', isRegistered }) => {
           </p>
           <p>
             Height: {personalDetails.height} &nbsp;|&nbsp; 
-            Complexion: {personalDetails.complexion}
+          
           </p>
           <p>
-            Blood: {personalDetails.bloodGroup} &nbsp;|&nbsp; 
+          
             Education: {educationProfession.highestDegree}
           </p>
 
@@ -79,7 +79,7 @@ const FloralTemplate = ({ themeColor = '#e11d48', isRegistered }) => {
           <SectionHeader title="Family Details" />
           <p>Father: {familyDetails.fatherName} ({familyDetails.fatherOccupation})</p>
           <p>Mother: {familyDetails.motherName} ({familyDetails.motherOccupation})</p>
-          <p>Siblings: {familyDetails.siblings}</p>
+          
 
           {!contactDetails.hideContact && (
             <>
